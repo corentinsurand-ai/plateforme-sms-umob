@@ -55,10 +55,17 @@ header .sub{font-size:12px;color:var(--mut);margin-top:2px}
 .tab:hover{color:var(--txt)}
 .tab.on{background:linear-gradient(135deg,#12d18e,#0b8a63);color:#fff;box-shadow:0 4px 12px rgba(12,166,120,.3)}
 .view{display:none}
-.view.on{display:grid}
-main{display:grid;grid-template-columns:minmax(330px,1.05fr) minmax(330px,1fr);gap:18px}
-.view.on{grid-template-columns:minmax(380px,1.05fr) minmax(380px,1fr)}
-@media(max-width:880px){.view.on{grid-template-columns:1fr}}
+.view.on{display:block}
+main{display:block}
+#v-send.on{display:grid;grid-template-columns:minmax(380px,1.05fr) minmax(380px,1fr);gap:18px}
+@media(max-width:880px){#v-send.on{grid-template-columns:1fr}}
+.convpanes{display:grid;grid-template-columns:1fr;gap:14px}
+.paneL,.paneR{display:flex;flex-direction:column;min-width:0}
+@media(min-width:921px){
+  .convpanes{grid-template-columns:minmax(300px,370px) minmax(0,1fr);gap:16px;height:74vh;min-height:540px}
+  #threads{max-height:none;min-height:0}
+  #thread{max-height:none;min-height:0}
+}
 .card{
   background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
   padding:18px;display:flex;flex-direction:column;min-height:0;
@@ -277,12 +284,17 @@ body:not(.gated) #gate{display:none}
     <div id="convStats" style="font-size:14.5px;color:var(--mut);margin-bottom:6px"></div>
     <div id="devStats" style="font-size:14.5px;color:var(--mut);margin-bottom:10px"></div>
     <div id="gwStatusC" class="gwbadge gws-mid" style="margin-top:0;margin-bottom:10px"></div>
+    <div class="convpanes">
+      <div class="paneL">
     <div id="threads"><div class="empty">Cliquez sur « Charger » pour récupérer les messages envoyés et reçus depuis TextBee.<br/>Nécessite la clé API configurée dans l'onglet Envoi.</div></div>
-    <div style="height:14px"></div>
+      </div>
+      <div class="paneR">
     <div id="threadTitle">Sélectionnez une conversation</div>
     <div id="thread"><div class="empty">Aucune conversation sélectionnée</div></div>
     <textarea id="quickReply" placeholder="Réponse rapide…"></textarea>
     <button class="primary" id="quickSend">Répondre par SMS</button>
+      </div>
+    </div>
     <div class="hint">Les messages sont récupérés à la demande (bouton 🔄), pas en temps réel. Passerelle sélectionnée dans ⚙️ Configuration (httpSMS ou TextBee).</div>
   </div>
   </section>
@@ -317,7 +329,7 @@ body:not(.gated) #gate{display:none}
 <input id="gatePwd" type="password" placeholder="Mot de passe" autocomplete="current-password"/>
 <button class="primary" id="gateBtn">Déverrouiller</button>
 <div class="err" id="gateErr">⛔ Mot de passe incorrect</div>
-<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.9</div>
+<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.10</div>
 </div></div>
 <div id="toast"></div>
 <script>
