@@ -63,8 +63,8 @@ main{display:block}
 .paneL,.paneR{display:flex;flex-direction:column;min-width:0}
 @media(min-width:921px){
   .convpanes{grid-template-columns:minmax(300px,370px) minmax(0,1fr);gap:16px;height:74vh;min-height:540px}
-  #threads{max-height:none;min-height:0}
-  #thread{max-height:none;min-height:0}
+  #threads{flex:1;height:auto;min-height:0;max-height:none}
+  #thread{flex:1;height:auto;min-height:0;max-height:none}
 }
 .card{
   background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
@@ -128,7 +128,7 @@ textarea{width:100%;min-height:110px;resize:vertical;border-radius:13px}
 #sendBtn{width:100%;margin-top:12px;padding:13px;font-size:15px;border-radius:13px}
 .toolsbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
 .toolsbar input{flex:1;min-width:170px}
-#threads{border:1px solid var(--line);border-radius:13px;background:#fff;overflow:auto;flex:1;min-height:240px;max-height:40vh}
+#threads{border:1px solid var(--line);border-radius:13px;background:#fff;overflow:auto;flex:none;height:30vh;min-height:220px}
 .thr{padding:17px 22px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .13s}
 .thr:hover{background:var(--bg2)}
 .thr.sel{background:linear-gradient(90deg,rgba(12,166,120,.1),transparent 75%);border-left:3px solid var(--acc)}
@@ -136,9 +136,10 @@ textarea{width:100%;min-height:110px;resize:vertical;border-radius:13px}
 .thr .prev{font-size:15.5px;color:var(--mut);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #thread{
   border:1px solid var(--line);border-radius:13px;background:var(--panel2);
-  flex:1;min-height:360px;max-height:68vh;overflow:auto;padding:22px;
-  display:flex;flex-direction:column;justify-content:flex-end;gap:16px;
+  flex:none;height:56vh;min-height:320px;overflow:auto;padding:22px;
+  display:flex;flex-direction:column;gap:16px;
 }
+#thread > .msg:first-child{margin-top:auto}
 #thread .empty{margin:auto}
 .msg{max-width:80%;padding:16px 20px;font-size:18.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 .msg .mmeta{font-size:13px;color:var(--mut);margin-top:7px;display:flex;gap:8px;align-items:center;opacity:.85}
@@ -330,7 +331,7 @@ body:not(.gated) #gate{display:none}
 <input id="gatePwd" type="password" placeholder="Mot de passe" autocomplete="current-password"/>
 <button class="primary" id="gateBtn">Déverrouiller</button>
 <div class="err" id="gateErr">⛔ Mot de passe incorrect</div>
-<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.11</div>
+<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.12</div>
 </div></div>
 <div id="toast"></div>
 <script>
@@ -40194,7 +40195,7 @@ function renderThreads(){
       const label = cli ? cli.n+' ('+cli.c+')' : t.key;
       return '<div class="thr'+(curThread===t.key?' sel':'')+'" data-k="'+esc(t.key)+'"><div class="nm">'+esc(label)+(t.unread?' <span class="badge b-actif">'+t.unread+'</span>':'')+'</div><div class="prev">'+esc((t.last||'').slice(0,90))+'</div></div>';
     }).join('') || '<div class="empty">Aucune conversation — cliquez sur 🔄 pour charger</div>';
-    if(curThread) renderThread(curThread);
+    if(curThread && $('thread').dataset.k !== curThread) renderThread(curThread);
     return;
   }
   const q = norm($('convSearch').value).trim();
@@ -40218,31 +40219,37 @@ function renderThreads(){
 }
 function lastTs(ms){ return Math.max.apply(null, ms.map(m=>new Date(m.createdAt||m.receivedAt||m.sentAt||0).getTime()||0)); }
 async function renderThread(k){
+  const th = $('thread');
+  const isNew = th.dataset.k !== k;
+  const atBottom = th.scrollHeight - th.scrollTop - th.clientHeight < 140;
+  const stick = isNew || atBottom;
   if(gw()==='httpsms'){
     const cli = CLIENTS.find(c=>e164(c.m)===k||e164(c.t)===k||normNum(c.m)===k||normNum(c.t)===k);
     $('threadTitle').innerHTML = '💬 '+(cli?esc(cli.n)+' · '+esc(k):esc(k))+(cli&&cli.p?' — '+esc(cli.p):'');
-    $('thread').innerHTML = '<div class="empty">Chargement du fil…</div>';
+    if(isNew) th.innerHTML = '<div class="empty">Chargement du fil…</div>';
     try{
       const raw = await loadThreadH(k);
       const ms = raw.slice().sort((a,b)=>new Date(a.createdAt||0)-new Date(b.createdAt||0));
-      $('thread').innerHTML = ms.map(m=>{
+      th.innerHTML = ms.map(m=>{
         const st = m.direction==='sent' ? '· '+esc(m.status||'') : '';
         return '<div class="msg '+(m.direction==='received'?'in':'out')+'">'+esc(m.message||'')+'<div class="mmeta">'+new Date(m.createdAt||0).toLocaleString('fr-FR')+' '+st+'</div></div>';
       }).join('') || '<div class="empty">Vide</div>';
-      $('thread').scrollTop = $('thread').scrollHeight;
+      if(stick) th.scrollTop = th.scrollHeight;
     }catch(e){
-      $('thread').innerHTML = '<div class="empty">❌ Erreur de chargement du fil</div>';
+      th.innerHTML = '<div class="empty">❌ Erreur de chargement du fil</div>';
     }
+    th.dataset.k = k;
     return;
   }
   const ms = convData.filter(m=>otherNum(m)===k).slice().sort((a,b)=>new Date(a.createdAt||a.receivedAt||0)-new Date(b.createdAt||b.receivedAt||0));
   const cli = CLIENTS.find(c=>e164(c.m)===k||e164(c.t)===k||normNum(c.m)===k||normNum(c.t)===k);
   $('threadTitle').innerHTML = '💬 '+(cli?esc(cli.n)+' · '+esc(k):esc(k))+(cli&&cli.p?' — '+esc(cli.p):'');
-  $('thread').innerHTML = ms.map(m=>{
+  th.innerHTML = ms.map(m=>{
     const st = m.direction==='sent' ? '· '+esc(m.status||'') : '';
     return '<div class="msg '+(String(m.direction||'').toLowerCase()==='received'?'in':'out')+'">'+esc(m.message||'')+'<div class="mmeta">'+new Date(m.createdAt||0).toLocaleString('fr-FR')+' '+st+'</div></div>';
   }).join('') || '<div class="empty">Vide</div>';
-  $('thread').scrollTop = $('thread').scrollHeight;
+  if(stick) th.scrollTop = th.scrollHeight;
+  th.dataset.k = k;
 }
 $('threads').addEventListener('click',e=>{
   const el=e.target.closest('.thr'); if(!el) return;
@@ -40259,7 +40266,8 @@ $('quickSend').addEventListener('click', async ()=>{
     setLog([{ok:true,to:curThread,msg:m,time:new Date().toLocaleString('fr-FR')}].concat(getLog()));
     $('quickReply').value='';
     toast('✅ Réponse envoyée');
-    loadConversations(true);
+    await loadConversations(true);
+    renderThread(curThread);
   }catch(err){ toast('❌ Échec : '+err.message.slice(0,80)); }
 });
 // ---------- état de la passerelle httpSMS (heartbeat) ----------
