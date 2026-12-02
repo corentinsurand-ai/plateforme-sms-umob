@@ -188,6 +188,7 @@ kbd{background:var(--panel2);border:1px solid var(--line2);border-radius:6px;pad
 #gate button{width:100%}
 #gate .err{color:var(--err);font-size:12px;margin-top:10px;display:none}
 body.gated .wrap, body.gated header{display:none}
+body:not(.gated) #gate{display:none}
 </style>
 </head>
 <body class="gated">
@@ -295,7 +296,7 @@ body.gated .wrap, body.gated header{display:none}
 <input id="gatePwd" type="password" placeholder="Mot de passe" autocomplete="current-password"/>
 <button class="primary" id="gateBtn">Déverrouiller</button>
 <div class="err" id="gateErr">⛔ Mot de passe incorrect</div>
-<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.1</div>
+<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.2</div>
 </div></div>
 <div id="toast"></div>
 <script>
