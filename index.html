@@ -137,8 +137,9 @@ textarea{width:100%;min-height:110px;resize:vertical;border-radius:13px}
 #thread{
   border:1px solid var(--line);border-radius:13px;background:var(--panel2);
   flex:1;min-height:360px;max-height:68vh;overflow:auto;padding:22px;
-  display:flex;flex-direction:column;gap:16px;
+  display:flex;flex-direction:column;justify-content:flex-end;gap:16px;
 }
+#thread .empty{margin:auto}
 .msg{max-width:80%;padding:16px 20px;font-size:18.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 .msg .mmeta{font-size:13px;color:var(--mut);margin-top:7px;display:flex;gap:8px;align-items:center;opacity:.85}
 .msg.in{align-self:flex-start;background:#ffffff;border:1px solid var(--line);border-radius:17px 17px 17px 5px}
@@ -329,7 +330,7 @@ body:not(.gated) #gate{display:none}
 <input id="gatePwd" type="password" placeholder="Mot de passe" autocomplete="current-password"/>
 <button class="primary" id="gateBtn">Déverrouiller</button>
 <div class="err" id="gateErr">⛔ Mot de passe incorrect</div>
-<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.10</div>
+<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.11</div>
 </div></div>
 <div id="toast"></div>
 <script>
