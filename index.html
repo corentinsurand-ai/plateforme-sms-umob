@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Plateforme SMS — Service Client</title>
+<style>
+:root{
+  --bg:#f2f4f8; --bg2:#e9edf3;
+  --panel:#ffffff; --panel2:#f6f8fb;
+  --line:#e3e8ef; --line2:#d4dbe5;
+  --txt:#1a2433; --mut:#74809a;
+  --acc:#0ca678; --acc-d:#0b7c5c;
+  --warn:#d98404; --err:#e03131;
+  --r:16px;
+  --shadow:0 8px 28px rgba(16,35,67,.08);
+}
+*{box-sizing:border-box}
+body{
+  margin:0; font-family:'Segoe UI',Inter,system-ui,-apple-system,Roboto,sans-serif;
+  color:var(--txt);
+  background:
+    radial-gradient(800px 400px at 90% -10%, rgba(12,166,120,.09), transparent 60%),
+    var(--bg);
+  min-height:100vh;
+}
+header{
+  display:flex;align-items:center;gap:14px;
+  padding:18px 26px;
+  border-bottom:1px solid var(--line);
+  background:rgba(255,255,255,.85); backdrop-filter:blur(12px);
+  position:sticky;top:0;z-index:5;
+}
+.logo{
+  width:42px;height:42px;border-radius:13px;
+  background:linear-gradient(135deg,#12d18e,#0b8a63);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;color:#ffffff;font-size:15px;
+  box-shadow:0 6px 16px rgba(12,166,120,.35);
+}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em}
+header .sub{font-size:12px;color:var(--mut);margin-top:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 20px 40px}
+.tabs{
+  display:flex;gap:6px;
+  background:#ffffff;border:1px solid var(--line);
+  border-radius:13px;padding:5px;width:fit-content;margin:0 auto 18px;
+  box-shadow:var(--shadow);
+}
+.tab{
+  padding:9px 22px;border-radius:9px;cursor:pointer;
+  font-weight:600;font-size:13px;color:var(--mut);
+  transition:all .18s ease;user-select:none;
+}
+.tab:hover{color:var(--txt)}
+.tab.on{background:linear-gradient(135deg,#12d18e,#0b8a63);color:#fff;box-shadow:0 4px 12px rgba(12,166,120,.3)}
+.view{display:none}
+.view.on{display:grid}
+main{display:grid;grid-template-columns:minmax(330px,1.05fr) minmax(330px,1fr);gap:18px}
+.view.on{grid-template-columns:minmax(330px,1.05fr) minmax(330px,1fr)}
+@media(max-width:880px){.view.on{grid-template-columns:1fr}}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  padding:18px;display:flex;flex-direction:column;min-height:0;
+  box-shadow:var(--shadow);
+}
+.card h2{margin:0 0 14px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:var(--mut)}
+input,textarea,select,button{
+  font:inherit;border-radius:11px;border:1px solid var(--line2);
+  background:#ffffff;color:var(--txt);padding:10px 13px;outline:none;
+  transition:border-color .15s, box-shadow .15s;
+}
+input:focus,textarea:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(12,166,120,.13)}
+input::placeholder,textarea::placeholder{color:#a5aec2}
+button{cursor:pointer;font-weight:600;transition:all .15s ease}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{
+  background:linear-gradient(135deg,#12d18e,#0b8a63);color:#fff;border:none;
+  box-shadow:0 6px 16px rgba(12,166,120,.3);
+}
+.primary:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
+.ghost{background:#fff}
+.ghost:hover{background:var(--bg2)}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.search-wrap{position:relative;margin-bottom:12px}
+.search-wrap input{width:100%;padding-left:40px;border-radius:13px}
+.search-wrap svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);opacity:.4}
+.filters{display:flex;gap:10px;margin-bottom:12px;font-size:12.5px;color:var(--mut);align-items:center;flex-wrap:wrap}
+.filters label{display:flex;gap:7px;align-items:center;cursor:pointer}
+.filters input[type=checkbox]{accent-color:#0ca678;width:15px;height:15px;padding:0}
+#list{overflow:auto;flex:1;min-height:200px;max-height:560px;border:1px solid var(--line);border-radius:13px;background:#fff}
+.clt{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:12px;align-items:center;transition:background .13s}
+.clt:last-child{border-bottom:none}
+.clt:hover{background:var(--bg2)}
+.clt.sel{background:linear-gradient(90deg,rgba(12,166,120,.1),transparent 75%);border-left:3px solid var(--acc)}
+.avatar{
+  width:38px;height:38px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:13px;color:#fff;
+  background:linear-gradient(135deg,#0b8a63,#0e7490);
+}
+.clt .nm{font-weight:600;font-size:13.5px;line-height:1.3}
+.clt .meta{font-size:11.5px;color:var(--mut);margin-top:3px}
+.badge{font-size:10px;padding:3px 9px;border-radius:99px;font-weight:600;white-space:nowrap;border:1px solid transparent}
+.b-actif{background:rgba(12,166,120,.1);color:var(--acc-d);border-color:rgba(12,166,120,.35)}
+.b-sommeil{background:rgba(217,132,4,.1);color:var(--warn);border-color:rgba(217,132,4,.3)}
+.b-bloque{background:rgba(224,49,49,.08);color:var(--err);border-color:rgba(224,49,49,.3)}
+.b-autre{background:var(--bg2);color:var(--mut);border-color:var(--line2)}
+.more{width:100%;margin-top:10px}
+#detail{
+  background:var(--panel2);border:1px solid var(--line);border-radius:13px;
+  padding:14px;margin-bottom:14px;font-size:13px;line-height:1.65;
+}
+#detail .big{font-size:15.5px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+#detail .l{color:var(--mut)}
+#detail a{color:var(--acc-d);text-decoration:none}
+textarea{width:100%;min-height:110px;resize:vertical;border-radius:13px}
+.counter{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:6px}
+.counter .over{color:var(--warn)}
+#sendBtn{width:100%;margin-top:12px;padding:13px;font-size:15px;border-radius:13px}
+.toolsbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.toolsbar input{flex:1;min-width:170px}
+#threads{border:1px solid var(--line);border-radius:13px;background:#fff;overflow:auto;flex:1;min-height:120px;max-height:225px}
+.thr{padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .13s}
+.thr:hover{background:var(--bg2)}
+.thr.sel{background:linear-gradient(90deg,rgba(12,166,120,.1),transparent 75%);border-left:3px solid var(--acc)}
+.thr .nm{font-weight:600;font-size:13.5px}
+.thr .prev{font-size:11.5px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#thread{
+  border:1px solid var(--line);border-radius:13px;background:var(--panel2);
+  flex:1;min-height:190px;max-height:320px;overflow:auto;padding:14px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.msg{max-width:76%;padding:10px 14px;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.msg .mmeta{font-size:10px;color:var(--mut);margin-top:5px;display:flex;gap:8px;align-items:center;opacity:.85}
+.msg.in{align-self:flex-start;background:#ffffff;border:1px solid var(--line);border-radius:15px 15px 15px 4px}
+.msg.out{align-self:flex-end;background:linear-gradient(135deg,#12d18e,#0b8a63);color:#fff;border-radius:15px 15px 4px 15px}
+.msg.out .mmeta{color:rgba(255,255,255,.8)}
+.logbox{margin-top:14px}
+#log{font-size:12px;max-height:145px;overflow:auto;border:1px solid var(--line);border-radius:13px;background:#fff}
+.lg{padding:9px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.lg .ok{color:var(--acc-d)}.lg .ko{color:var(--err)}
+#settings{margin-bottom:14px}
+#settings details{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:11px 14px}
+#settings summary{cursor:pointer;font-size:12.5px;color:var(--mut);user-select:none}
+#settings summary:hover{color:var(--txt)}
+#settings .f{margin-top:10px}
+#settings input{width:100%;margin-top:4px}
+#toast{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(8px);
+  background:#ffffff;border:1px solid var(--line2);color:var(--txt);
+  padding:11px 20px;border-radius:99px;font-size:13px;display:none;z-index:30;
+  box-shadow:0 12px 36px rgba(16,35,67,.18);opacity:0;transition:all .25s ease;
+}
+#toast.show{display:block;opacity:1;transform:translateX(-50%) translateY(0)}
+.hint{font-size:11.5px;color:var(--mut);margin-top:10px;line-height:1.6}
+.curl{white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:11px;background:#10141c;color:#dbe3ee;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;max-height:120px;overflow:auto}
+.copy{font-size:11px;padding:5px 12px;margin-top:8px}
+.tmplbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tmplbar select{flex:1;min-width:200px}
+.tmplbar button{font-size:12.5px;padding:8px 14px}
+#modal{position:fixed;inset:0;background:rgba(16,35,67,.4);display:none;align-items:center;justify-content:center;z-index:40;backdrop-filter:blur(4px)}
+#modal.on{display:flex}
+#modal .inner{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;width:min(500px,92vw);box-shadow:0 24px 70px rgba(16,35,67,.25)}
+#modal .inner h3{margin:0 0 16px;font-size:16px;font-weight:700}
+#modal .f{margin-bottom:12px}
+#modal label{font-size:12px;color:var(--mut)}
+#modal input,#modal textarea{width:100%;margin-top:4px}
+.varhint{font-size:11.5px;color:var(--mut);background:var(--panel2);border:1px dashed var(--line2);border-radius:12px;padding:12px;margin-top:14px;line-height:1.8}
+kbd{background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:2px 7px;font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--acc-d)}
+.empty{padding:28px 20px;text-align:center;color:var(--mut);font-size:13px;line-height:1.7}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#c4cddb;border-radius:99px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#a6b3c9;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+#threadTitle{font-size:13px;color:var(--mut);margin-bottom:8px}
+#quickReply{min-height:64px;margin-top:12px}
+#quickSend{width:100%;margin-top:10px;padding:11px;border-radius:12px}
+
+#gate{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(800px 400px at 90% -10%, rgba(12,166,120,.09), transparent 60%), var(--bg);}
+#gate .inner{background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px;width:min(380px,92vw);box-shadow:0 24px 70px rgba(16,35,67,.25);text-align:center}
+#gate .logo{margin:0 auto 14px}
+#gate h3{margin:0 0 6px;font-size:17px}
+#gate p{margin:0 0 18px;font-size:12.5px;color:var(--mut)}
+#gate input{width:100%;margin-bottom:10px}
+#gate button{width:100%}
+#gate .err{color:var(--err);font-size:12px;margin-top:10px;display:none}
+body.gated .wrap, body.gated header{display:none}
+</style>
+</head>
+<body class="gated">
+<header>
+  <div class="logo">SC</div>
+  <div>
+    <h1>Plateforme SMS — Service Client</h1>
+    <div class="sub" id="count"></div>
+  </div>
+</header>
+<div class="wrap">
+<div class="tabs">
+  <div class="tab on" data-v="send">📤 Envoi</div>
+  <div class="tab" data-v="conv">💬 Conversations</div>
+  <div class="tab" data-v="tpl">📝 Modèles</div>
+</div>
+<main>
+  <!-- ===================== ENVOI ===================== -->
+  <section class="view on" id="v-send">
+  <div class="card" style="min-height:660px">
+    <h2>Clients — Infos Service Client</h2>
+    <div class="search-wrap">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="q" placeholder="Rechercher : nom, code, contact, téléphone…"/>
+    </div>
+    <div class="filters">
+      <label><input type="checkbox" id="fPhone" checked/> Uniquement avec numéro</label>
+      <span id="nbRes" style="margin-left:auto"></span>
+    </div>
+    <div id="list"></div>
+    <button class="ghost more" id="moreBtn" style="display:none">Afficher plus</button>
+  </div>
+  <div class="card" style="min-height:660px">
+    <h2>Envoyer un SMS</h2>
+    <div id="settings">
+      <details>
+        <summary>⚙️ Configuration TextBee (clé API &amp; appareil)</summary>
+        <div class="f"><label>API key TextBee</label><input id="apiKey" type="password" placeholder="Collez votre clé API TextBee"/></div>
+        <div class="f"><label>Device ID</label><input id="devId" placeholder="ID de l'appareil (dashboard TextBee)"/></div>
+        <div class="hint">Enregistrés localement dans votre navigateur uniquement.</div>
+      </details>
+    </div>
+    <div class="tmplbar">
+      <select id="tplSel"><option value="">— Insérer un modèle… —</option></select>
+      <button class="ghost" id="tplIns">Insérer</button>
+    </div>
+    <div id="detail"><span class="l">Sélectionnez un client à gauche, ou saisissez un numéro manuellement ci-dessous.</span></div>
+    <input id="num" placeholder="+33612345678" style="width:100%"/>
+    <textarea id="msg" style="margin-top:12px" placeholder="Votre message…"></textarea>
+    <div class="counter"><span id="chars">0 caractère</span><span id="segs"></span></div>
+    <button class="primary" id="sendBtn">📤 Envoyer le SMS</button>
+    <div class="logbox">
+      <h2 style="margin-top:16px">Historique (local)</h2>
+      <div id="log"></div>
+      <button class="ghost copy" id="clearLog">Vider l'historique</button>
+    </div>
+    <div id="curlBox" style="display:none"><div class="hint">Dernier échec. Vous pouvez envoyer ce SMS via le terminal :</div><div class="curl" id="curlTxt"></div><button class="ghost copy" id="copyCurl">Copier la commande</button></div>
+  </div>
+  </section>
+  <!-- ===================== CONVERSATIONS ===================== -->
+  <section class="view" id="v-conv">
+  <div class="card" style="min-height:660px;max-width:760px;margin:0 auto;width:100%">
+    <h2>Conversations (TextBee)</h2>
+    <div class="toolsbar">
+      <input id="convSearch" placeholder="Filtrer par numéro ou texte…"/>
+      <button class="primary" id="refreshBtn">🔄 Charger</button>
+    </div>
+    <div id="threads"><div class="empty">Cliquez sur « Charger » pour récupérer les messages envoyés et reçus depuis TextBee.<br/>Nécessite la clé API configurée dans l'onglet Envoi.</div></div>
+    <div style="height:14px"></div>
+    <div id="threadTitle">Sélectionnez une conversation</div>
+    <div id="thread"><div class="empty">Aucune conversation sélectionnée</div></div>
+    <textarea id="quickReply" placeholder="Réponse rapide…"></textarea>
+    <button class="primary" id="quickSend">Répondre par SMS</button>
+    <div class="hint">Les messages sont récupérés à la demande (bouton 🔄), pas en temps réel. Les SMS reçus sur le téléphone Android sont remontés par l'app TextBee vers l'API.</div>
+  </div>
+  </section>
+  <!-- ===================== MODÈLES ===================== -->
+  <section class="view" id="v-tpl">
+  <div class="card" style="min-height:660px;max-width:640px;margin:0 auto;width:100%">
+    <h2>Modèles de messages</h2>
+    <div class="row" style="margin-bottom:14px">
+      <button class="primary" id="tplNew">➕ Nouveau</button>
+      <button class="ghost" id="tplEdit">✏️ Modifier</button>
+      <button class="ghost" id="tplDel">🗑️ Supprimer</button>
+    </div>
+    <div id="tplList" style="flex:1;overflow:auto;max-height:480px;border:1px solid var(--line);border-radius:13px;background:rgba(0,0,0,.18)"></div>
+    <div class="varhint">Variables disponibles : <kbd>{nom}</kbd> nom du client · <kbd>{contact}</kbd> contact principal · <kbd>{code}</kbd> code client · <kbd>{date}</kbd> date du jour.<br/>Elles sont remplacées automatiquement à l'insertion si un client est sélectionné dans l'onglet Envoi.</div>
+  </div>
+  </section>
+</main>
+</div>
+<div id="modal"><div class="inner">
+  <h3 id="mTitle">Nouveau modèle</h3>
+  <div class="f"><label>Nom du modèle</label><input id="mName"/></div>
+  <div class="f"><label>Message</label><textarea id="mText" style="min-height:110px"></textarea></div>
+  <div class="row" style="margin-top:14px">
+    <button class="ghost" id="mCancel">Annuler</button>
+    <button class="primary" id="mSave">Enregistrer</button>
+  </div>
+</div></div>
+<div id="gate"><div class="inner">
+<div class="logo">SC</div>
+<h3>Plateforme SMS — Service Client</h3>
+<p>Accès protégé. Saisissez le mot de passe.</p>
+<input id="gatePwd" type="password" placeholder="Mot de passe" autocomplete="current-password"/>
+<button class="primary" id="gateBtn">Déverrouiller</button>
+<div class="err" id="gateErr">⛔ Mot de passe incorrect</div>
+</div></div>
+<div id="toast"></div>
+<script>
+
+// ---------- verrou par mot de passe ----------
+const g$ = id => document.getElementById(id);
+async function sha256(t){
+  const b = new TextEncoder().encode(t);
+  const h = await crypto.subtle.digest('SHA-256', b);
+  return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+const GATE_HASH = 'de14753d6c11b43d58b47511714b2b8659edba240f158ba332af798e927f4113';
+(async function(){
+  const ok = sessionStorage.getItem('sms_gate')==='1';
+  document.body.classList.toggle('gated', !ok);
+  if(!ok) g$('gatePwd').focus();
+})();
+async function tryGate(){
+  const h = await sha256(g$('gatePwd').value);
+  if(h===GATE_HASH){ sessionStorage.setItem('sms_gate','1'); document.body.classList.remove('gated'); }
+  else{ g$('gateErr').style.display='block'; g$('gatePwd').value=''; }
+}
+g$('gateBtn').addEventListener('click',tryGate);
+g$('gatePwd').addEventListener('keydown',e=>{ if(e.key==='Enter') tryGate(); });
+
