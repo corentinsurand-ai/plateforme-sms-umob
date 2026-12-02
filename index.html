@@ -138,6 +138,10 @@ textarea{width:100%;min-height:110px;resize:vertical;border-radius:13px}
 .msg.out{align-self:flex-end;background:linear-gradient(135deg,#12d18e,#0b8a63);color:#fff;border-radius:17px 17px 5px 17px}
 .msg.out .mmeta{color:rgba(255,255,255,.8)}
 .logbox{margin-top:14px}
+).gwbadge{font-size:13.5px;padding:10px 14px;border-radius:12px;margin-top:10px;border:1px solid var(--line);background:#fff;line-height:1.5}
+.gws-on{border-color:#12d18e;background:rgba(18,209,142,.08);color:#0b8a63}
+.gws-off{border-color:var(--err);background:rgba(229,62,62,.07);color:var(--err)}
+.gws-mid{color:var(--mut)}
 #log{font-size:12px;max-height:145px;overflow:auto;border:1px solid var(--line);border-radius:13px;background:#fff}
 .lg{padding:9px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
 .lg .ok{color:var(--acc-d)}.lg .ko{color:var(--err)}
@@ -252,6 +256,7 @@ body:not(.gated) #gate{display:none}
     <input id="num" placeholder="+33612345678" style="width:100%"/>
     <textarea id="msg" style="margin-top:12px" placeholder="Votre message…"></textarea>
     <div class="counter"><span id="chars">0 caractère</span><span id="segs"></span></div>
+    <div id="gwStatus" class="gwbadge gws-mid">⏳ Passerelle : vérification…</div>
     <button class="primary" id="sendBtn">📤 Envoyer le SMS</button>
     <div class="logbox">
       <h2 style="margin-top:16px">Historique (local)</h2>
@@ -271,6 +276,7 @@ body:not(.gated) #gate{display:none}
     </div>
     <div id="convStats" style="font-size:13px;color:var(--mut);margin-bottom:6px"></div>
     <div id="devStats" style="font-size:13px;color:var(--mut);margin-bottom:10px"></div>
+    <div id="gwStatusC" class="gwbadge gws-mid" style="margin-top:0;margin-bottom:10px"></div>
     <div id="threads"><div class="empty">Cliquez sur « Charger » pour récupérer les messages envoyés et reçus depuis TextBee.<br/>Nécessite la clé API configurée dans l'onglet Envoi.</div></div>
     <div style="height:14px"></div>
     <div id="threadTitle">Sélectionnez une conversation</div>
@@ -311,7 +317,7 @@ body:not(.gated) #gate{display:none}
 <input id="gatePwd" type="password" placeholder="Mot de passe" autocomplete="current-password"/>
 <button class="primary" id="gateBtn">Déverrouiller</button>
 <div class="err" id="gateErr">⛔ Mot de passe incorrect</div>
-<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.7</div>
+<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.8</div>
 </div></div>
 <div id="toast"></div>
 <script>
@@ -39970,6 +39976,7 @@ $('sendBtn').addEventListener('click', async ()=>{
   const to = e164($('num').value), msg = $('msg').value;
   const btn = $('sendBtn'); btn.disabled = true; btn.textContent='⏳ Envoi…';
   try{
+    if(gw()==='httpsms' && window.gwOnline===false) toast('⚠️ Téléphone hors ligne : le SMS est mis en file et partira dès la reconnexion');
     await sendSMS(to,msg);
     setLog([{ok:true,to,msg,time:new Date().toLocaleString('fr-FR')}].concat(getLog()));
     $('msg').value=''; upd();
@@ -40076,7 +40083,7 @@ async function loadConvTextbee(silent){
     if(!silent) toast('❌ Erreur : '+err.message.slice(0,80));
   }finally{ btn.disabled=false; btn.textContent='🔄 Charger'; }
 }
-$('refreshBtn').addEventListener('click',()=>{ loadConversations(false); loadDevStats(); });
+$('refreshBtn').addEventListener('click',()=>{ loadConversations(false); loadDevStats(); checkGateway(); });
 
 // ---------- conversations httpSMS ----------
 async function loadConvHttpsms(silent){
@@ -40242,6 +40249,36 @@ $('quickSend').addEventListener('click', async ()=>{
     loadConversations(true);
   }catch(err){ toast('❌ Échec : '+err.message.slice(0,80)); }
 });
+// ---------- état de la passerelle httpSMS (heartbeat) ----------
+window.gwOnline = null;
+async function checkGateway(){
+  const b1 = $('gwStatus'), b2 = $('gwStatusC');
+  const paint = (m, cls) => [b1,b2].forEach(b => { if(b){ b.textContent = m; b.className = 'gwbadge ' + cls; } });
+  if(gw()!=='httpsms'){ paint('', 'gws-mid'); window.gwOnline = null; return; }
+  const key = $('apiKeyH').value.trim(), own = e164($('owner').value);
+  if(!key || !own){ paint('⚙️ Renseignez la clé API httpSMS et le numéro émetteur pour surveiller la passerelle', 'gws-mid'); window.gwOnline = null; return; }
+  try{
+    const res = await fetch('https://api.httpsms.com/v1/heartbeats?owner=' + encodeURIComponent(own) + '&limit=1', {headers:{'x-api-key':key}});
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const j = await res.json();
+    const hb = (j.data || [])[0];
+    if(!hb || !hb.timestamp) throw new Error('aucun signal reçu');
+    const age = (Date.now() - new Date(hb.timestamp).getTime()) / 1000;
+    const on = age < 300;
+    window.gwOnline = on;
+    const d = age < 60 ? Math.round(age) + ' s' : Math.round(age / 60) + ' min';
+    if(on){
+      paint('🟢 Passerelle en ligne · dernier signal il y a ' + d + (hb.charging ? ' · ⚡ téléphone en charge' : ''), 'gws-on');
+    }else{
+      paint('🔴 Passerelle hors ligne · dernier signal il y a ' + d + ' — ouvrez l\'app httpSMS sur le téléphone et touchez « Send heartbeat »', 'gws-off');
+    }
+  }catch(e){
+    window.gwOnline = null;
+    paint('⚠️ État de la passerelle inconnu (' + String(e.message).slice(0, 50) + ')', 'gws-mid');
+  }
+}
+checkGateway();
+setInterval(checkGateway, 60000);
 $('count').textContent = CLIENTS.length+' comptes clients · '+CLIENTS.filter(c=>phoneOf(c)).length+' avec numéro';
 applyFilters(); upd(); renderLog(); renderTpl(); renderTplSelect();
 </script>
