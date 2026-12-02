@@ -256,6 +256,8 @@ body:not(.gated) #gate{display:none}
       <input id="convSearch" placeholder="Filtrer par numéro ou texte…"/>
       <button class="primary" id="refreshBtn">🔄 Charger</button>
     </div>
+    <div id="convStats" style="font-size:11.5px;color:var(--mut);margin-bottom:6px"></div>
+    <div id="devStats" style="font-size:11.5px;color:var(--mut);margin-bottom:10px"></div>
     <div id="threads"><div class="empty">Cliquez sur « Charger » pour récupérer les messages envoyés et reçus depuis TextBee.<br/>Nécessite la clé API configurée dans l'onglet Envoi.</div></div>
     <div style="height:14px"></div>
     <div id="threadTitle">Sélectionnez une conversation</div>
@@ -296,7 +298,7 @@ body:not(.gated) #gate{display:none}
 <input id="gatePwd" type="password" placeholder="Mot de passe" autocomplete="current-password"/>
 <button class="primary" id="gateBtn">Déverrouiller</button>
 <div class="err" id="gateErr">⛔ Mot de passe incorrect</div>
-<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.4</div>
+<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.5</div>
 </div></div>
 <div id="toast"></div>
 <script>
@@ -39887,7 +39889,7 @@ $('msg').addEventListener('input',upd);
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t.dataset.v));
-  if(t.dataset.v==='conv' && convData.length) renderThreads();
+  if(t.dataset.v==='conv'){ if(convData.length) renderThreads(); else loadConversations(false); }
 }));
 // ---------- historique local ----------
 function getLog(){ try{return JSON.parse(lsGet('sms_log')||'[]')}catch(e){return[]} }
@@ -40020,7 +40022,24 @@ async function loadConversations(silent){
     if(!silent) toast('❌ Erreur : '+err.message.slice(0,80));
   }finally{ btn.disabled=false; btn.textContent='🔄 Charger'; }
 }
-$('refreshBtn').addEventListener('click',()=>loadConversations(false));
+$('refreshBtn').addEventListener('click',()=>{ loadConversations(false); loadDevStats(); });
+async function loadDevStats(){
+  const key = $('apiKey').value.trim();
+  if(!key){ $('devStats').textContent=''; return; }
+  try{
+    const res = await fetch('https://api.textbee.dev/api/v1/gateway/devices',{headers:{'x-api-key':key}});
+    if(!res.ok) return;
+    const j = await res.json();
+    let list = Array.isArray(j)?j:(Array.isArray(j.data)?j.data:[j]);
+    $('devStats').innerHTML = list.map(d=>{
+      const name = esc(d.name||d.model||'appareil');
+      const rx = d.receiveSMSEnabled===true ? '✅ réception SMS activée' : (d.receiveSMSEnabled===false ? '⛔ réception SMS DÉSACTIVÉE (app TextBee → Settings → SMS)' : '');
+      const en = d.enabled===false ? ' · ⚠️ appareil désactivé' : '';
+      return '📱 '+name+' · '+rx+en;
+    }).join('<br/>') || '';
+  }catch(e){ $('devStats').textContent=''; }
+}
+loadDevStats();
 function normNum(n){
   if(!n) return '?';
   let d = String(n).replace(/[^\d+]/g,'');
@@ -40032,8 +40051,9 @@ function normNum(n){
   return d;
 }
 function otherNum(m){
-  const d = m.direction || '';
-  if(d==='received') return normNum(m.sender||m.senderPhoneNumber||'?');
+  const d = String(m.direction||'').toLowerCase();
+  const rev = d==='received' || d==='inbound' || d==='in';
+  if(rev) return normNum(m.sender||m.senderPhoneNumber||'?');
   return normNum(m.recipient||m.recipientPhoneNumber||'?');
 }
 function renderThreads(){
@@ -40046,22 +40066,24 @@ function renderThreads(){
   let keys = Object.keys(groups);
   if(q) keys = keys.filter(k=>k.includes(q) || groups[k].some(m=>norm(m.message).includes(q)));
   keys.sort((a,b)=> lastTs(groups[b]) - lastTs(groups[a]));
+  const nRec = convData.filter(m=>{const d=String(m.direction||'').toLowerCase(); return d==='received'||d==='inbound'||d==='in';}).length;
+  $('convStats').textContent = convData.length ? (convData.length+' message(s) · '+(convData.length-nRec)+' envoyé(s) · '+nRec+' reçu(s)') : '';
   $('threads').innerHTML = keys.map(k=>{
     const ms = groups[k]; const last = ms[0];
     const cli = CLIENTS.find(c=>e164(c.m)===k||e164(c.t)===k||normNum(c.m)===k||normNum(c.t)===k);
-    const label = cli ? cli.n+' ('+cli.c+')' : k;
+    const label = cli ? cli.n+' ('+cli.c+')' : (k==='?'?'Numéro inconnu ('+ms.length+' msg)':k);
     return '<div class="thr'+(curThread===k?' sel':'')+'" data-k="'+esc(k)+'"><div class="nm">'+esc(label)+' <span style="color:var(--mut);font-weight:400">· '+ms.length+' msg</span></div><div class="prev">'+(last.direction==='received'?'← ':'→ ')+esc(last.message||'')+'</div></div>';
   }).join('') || '<div class="empty">Aucune conversation'+(convData.length?'':' — cliquez sur 🔄 pour charger')+'</div>';
   if(curThread && groups[curThread]) renderThread(curThread);
 }
-function lastTs(ms){ return Math.max.apply(null, ms.map(m=>new Date(m.createdAt||m.sentAt||0).getTime()||0)); }
+function lastTs(ms){ return Math.max.apply(null, ms.map(m=>new Date(m.createdAt||m.receivedAt||m.sentAt||0).getTime()||0)); }
 function renderThread(k){
-  const ms = convData.filter(m=>otherNum(m)===k).slice().sort((a,b)=>new Date(a.createdAt||0)-new Date(b.createdAt||0));
+  const ms = convData.filter(m=>otherNum(m)===k).slice().sort((a,b)=>new Date(a.createdAt||a.receivedAt||0)-new Date(b.createdAt||b.receivedAt||0));
   const cli = CLIENTS.find(c=>e164(c.m)===k||e164(c.t)===k||normNum(c.m)===k||normNum(c.t)===k);
   $('threadTitle').innerHTML = '💬 '+(cli?esc(cli.n)+' · '+esc(k):esc(k))+(cli&&cli.p?' — '+esc(cli.p):'');
   $('thread').innerHTML = ms.map(m=>{
     const st = m.direction==='sent' ? '· '+esc(m.status||'') : '';
-    return '<div class="msg '+(m.direction==='received'?'in':'out')+'">'+esc(m.message||'')+'<div class="mmeta">'+new Date(m.createdAt||0).toLocaleString('fr-FR')+' '+st+'</div></div>';
+    return '<div class="msg '+(String(m.direction||'').toLowerCase()==='received'?'in':'out')+'">'+esc(m.message||'')+'<div class="mmeta">'+new Date(m.createdAt||0).toLocaleString('fr-FR')+' '+st+'</div></div>';
   }).join('') || '<div class="empty">Vide</div>';
   $('thread').scrollTop = $('thread').scrollHeight;
 }
