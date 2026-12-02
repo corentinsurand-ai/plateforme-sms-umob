@@ -296,13 +296,15 @@ body:not(.gated) #gate{display:none}
 <input id="gatePwd" type="password" placeholder="Mot de passe" autocomplete="current-password"/>
 <button class="primary" id="gateBtn">Déverrouiller</button>
 <div class="err" id="gateErr">⛔ Mot de passe incorrect</div>
-<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.2</div>
+<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.3</div>
 </div></div>
 <div id="toast"></div>
 <script>
 
 // ---------- verrou par mot de passe ----------
 const g$ = id => document.getElementById(id);
+const lsGet = k => { try{ return localStorage.getItem(k) }catch(e){ return null } };
+const lsSet = (k,v) => { try{ localStorage.setItem(k,v) }catch(e){} };
 const gateGet = k => { try{ return sessionStorage.getItem(k) }catch(e){ return null } };
 const gateSet = (k,v) => { try{ sessionStorage.setItem(k,v) }catch(e){} };
 function sha256(msg){
@@ -39877,8 +39879,9 @@ function upd(){
 }
 $('msg').addEventListener('input',upd);
 ['apiKey','devId'].forEach(k=>{
-  const v = localStorage.getItem('sms_'+k); if(v) $(k).value = v;
-  $(k).addEventListener('change',()=>localStorage.setItem('sms_'+k,$(k).value));
+  const v = lsGet('sms_'+k); if(v) $(k).value = v;
+  $(k).addEventListener('input',()=>{ lsSet('sms_'+k,$(k).value); });
+  $(k).addEventListener('change',()=>{ lsSet('sms_'+k,$(k).value); });
 });
 // ---------- onglets ----------
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
@@ -39887,8 +39890,8 @@ document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
   if(t.dataset.v==='conv' && convData.length) renderThreads();
 }));
 // ---------- historique local ----------
-function getLog(){ try{return JSON.parse(localStorage.getItem('sms_log')||'[]')}catch(e){return[]} }
-function setLog(l){ localStorage.setItem('sms_log',JSON.stringify(l.slice(0,50))); renderLog(); }
+function getLog(){ try{return JSON.parse(lsGet('sms_log')||'[]')}catch(e){return[]} }
+function setLog(l){ lsSet('sms_log',JSON.stringify(l.slice(0,50))); renderLog(); }
 function renderLog(){
   const l = getLog().slice().reverse();
   $('log').innerHTML = l.map(x=>'<div class="lg"><span class="'+(x.ok?'ok':'ko')+'">'+(x.ok?'✅':'❌')+'</span><div style="flex:1;min-width:0"><div style="font-weight:600">'+esc(x.to)+'</div><div style="color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(x.msg)+'</div></div><span style="color:var(--mut);white-space:nowrap">'+esc(x.time)+'</span></div>').join('') || '<div class="empty">Aucun envoi pour le moment</div>';
@@ -39943,7 +39946,7 @@ const DEFAULT_TPL = [
   {name:"Demande d'infos SAV", text:"Bonjour {contact}, pour traiter votre demande au mieux, pouvez-vous nous préciser le modèle de votre scooter et le souci rencontré ? Merci ! Service Client U'mob."}
 ];
 function getTpl(){ try{const v=JSON.parse(localStorage.getItem('sms_tpl')||'null'); return v&&v.length?v:DEFAULT_TPL.slice()}catch(e){return DEFAULT_TPL.slice()} }
-function setTpl(t){ localStorage.setItem('sms_tpl',JSON.stringify(t)); renderTpl(); renderTplSelect(); }
+function setTpl(t){ lsSet('sms_tpl',JSON.stringify(t)); renderTpl(); renderTplSelect(); }
 let tplEditMode = null;
 function renderTpl(){
   const t = getTpl();
