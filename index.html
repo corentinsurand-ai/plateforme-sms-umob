@@ -296,7 +296,7 @@ body:not(.gated) #gate{display:none}
 <input id="gatePwd" type="password" placeholder="Mot de passe" autocomplete="current-password"/>
 <button class="primary" id="gateBtn">Déverrouiller</button>
 <div class="err" id="gateErr">⛔ Mot de passe incorrect</div>
-<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.3</div>
+<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.4</div>
 </div></div>
 <div id="toast"></div>
 <script>
@@ -40021,7 +40021,21 @@ async function loadConversations(silent){
   }finally{ btn.disabled=false; btn.textContent='🔄 Charger'; }
 }
 $('refreshBtn').addEventListener('click',()=>loadConversations(false));
-function otherNum(m){ return m.direction==='received' ? (m.sender||'?') : (m.recipient||'?'); }
+function normNum(n){
+  if(!n) return '?';
+  let d = String(n).replace(/[^\d+]/g,'');
+  if(!d) return '?';
+  if(d.startsWith('+')) return d;
+  if(d.startsWith('00')) return '+'+d.slice(2);
+  if(d.startsWith('0')) return '+33'+d.slice(1);
+  if(d.length===9) return '+33'+d;
+  return d;
+}
+function otherNum(m){
+  const d = m.direction || '';
+  if(d==='received') return normNum(m.sender||m.senderPhoneNumber||'?');
+  return normNum(m.recipient||m.recipientPhoneNumber||'?');
+}
 function renderThreads(){
   const q = norm($('convSearch').value).trim();
   const groups = {};
@@ -40034,7 +40048,7 @@ function renderThreads(){
   keys.sort((a,b)=> lastTs(groups[b]) - lastTs(groups[a]));
   $('threads').innerHTML = keys.map(k=>{
     const ms = groups[k]; const last = ms[0];
-    const cli = CLIENTS.find(c=>e164(c.m)===k||e164(c.t)===k);
+    const cli = CLIENTS.find(c=>e164(c.m)===k||e164(c.t)===k||normNum(c.m)===k||normNum(c.t)===k);
     const label = cli ? cli.n+' ('+cli.c+')' : k;
     return '<div class="thr'+(curThread===k?' sel':'')+'" data-k="'+esc(k)+'"><div class="nm">'+esc(label)+' <span style="color:var(--mut);font-weight:400">· '+ms.length+' msg</span></div><div class="prev">'+(last.direction==='received'?'← ':'→ ')+esc(last.message||'')+'</div></div>';
   }).join('') || '<div class="empty">Aucune conversation'+(convData.length?'':' — cliquez sur 🔄 pour charger')+'</div>';
@@ -40043,7 +40057,7 @@ function renderThreads(){
 function lastTs(ms){ return Math.max.apply(null, ms.map(m=>new Date(m.createdAt||m.sentAt||0).getTime()||0)); }
 function renderThread(k){
   const ms = convData.filter(m=>otherNum(m)===k).slice().sort((a,b)=>new Date(a.createdAt||0)-new Date(b.createdAt||0));
-  const cli = CLIENTS.find(c=>e164(c.m)===k||e164(c.t)===k);
+  const cli = CLIENTS.find(c=>e164(c.m)===k||e164(c.t)===k||normNum(c.m)===k||normNum(c.t)===k);
   $('threadTitle').innerHTML = '💬 '+(cli?esc(cli.n)+' · '+esc(k):esc(k))+(cli&&cli.p?' — '+esc(cli.p):'');
   $('thread').innerHTML = ms.map(m=>{
     const st = m.direction==='sent' ? '· '+esc(m.status||'') : '';
