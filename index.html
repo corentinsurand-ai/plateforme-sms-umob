@@ -225,9 +225,22 @@ body:not(.gated) #gate{display:none}
     <h2>Envoyer un SMS</h2>
     <div id="settings">
       <details>
-        <summary>⚙️ Configuration TextBee (clé API &amp; appareil)</summary>
-        <div class="f"><label>API key TextBee</label><input id="apiKey" type="password" placeholder="Collez votre clé API TextBee"/></div>
-        <div class="f"><label>Device ID</label><input id="devId" placeholder="ID de l'appareil (dashboard TextBee)"/></div>
+        <summary>⚙️ Configuration de la passerelle SMS</summary>
+        <div class="f"><label>Passerelle</label>
+          <select id="gwSel">
+            <option value="httpsms">httpSMS</option>
+            <option value="textbee">TextBee</option>
+          </select>
+        </div>
+        <div id="gwHttpsms">
+          <div class="f"><label>API key httpSMS</label><input id="apiKeyH" type="password" placeholder="Clé API (httpsms.com/settings)"/></div>
+          <div class="f"><label>Numéro émetteur (le 07 de la SIM du téléphone)</label><input id="owner" placeholder="+33757441171"/></div>
+          <button class="ghost" id="detectOwner" type="button" style="font-size:12px;padding:6px 12px;margin-top:4px">📞 Détecter le numéro automatiquement</button>
+        </div>
+        <div id="gwTextbee" style="display:none">
+          <div class="f"><label>API key TextBee</label><input id="apiKey" type="password" placeholder="Collez votre clé API TextBee"/></div>
+          <div class="f"><label>Device ID</label><input id="devId" placeholder="ID de l'appareil (dashboard TextBee)"/></div>
+        </div>
         <div class="hint">Enregistrés localement dans votre navigateur uniquement.</div>
       </details>
     </div>
@@ -251,7 +264,7 @@ body:not(.gated) #gate{display:none}
   <!-- ===================== CONVERSATIONS ===================== -->
   <section class="view" id="v-conv">
   <div class="card" style="min-height:660px;max-width:760px;margin:0 auto;width:100%">
-    <h2>Conversations (TextBee)</h2>
+    <h2>Conversations</h2>
     <div class="toolsbar">
       <input id="convSearch" placeholder="Filtrer par numéro ou texte…"/>
       <button class="primary" id="refreshBtn">🔄 Charger</button>
@@ -264,7 +277,7 @@ body:not(.gated) #gate{display:none}
     <div id="thread"><div class="empty">Aucune conversation sélectionnée</div></div>
     <textarea id="quickReply" placeholder="Réponse rapide…"></textarea>
     <button class="primary" id="quickSend">Répondre par SMS</button>
-    <div class="hint">Les messages sont récupérés à la demande (bouton 🔄), pas en temps réel. Les SMS reçus sur le téléphone Android sont remontés par l'app TextBee vers l'API.</div>
+    <div class="hint">Les messages sont récupérés à la demande (bouton 🔄), pas en temps réel. Passerelle sélectionnée dans ⚙️ Configuration (httpSMS ou TextBee).</div>
   </div>
   </section>
   <!-- ===================== MODÈLES ===================== -->
@@ -298,7 +311,7 @@ body:not(.gated) #gate{display:none}
 <input id="gatePwd" type="password" placeholder="Mot de passe" autocomplete="current-password"/>
 <button class="primary" id="gateBtn">Déverrouiller</button>
 <div class="err" id="gateErr">⛔ Mot de passe incorrect</div>
-<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.5</div>
+<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.6</div>
 </div></div>
 <div id="toast"></div>
 <script>
@@ -39880,10 +39893,32 @@ function upd(){
   $('segs').className = segs>1?'over':'';
 }
 $('msg').addEventListener('input',upd);
-['apiKey','devId'].forEach(k=>{
-  const v = lsGet('sms_'+k); if(v) $(k).value = v;
+['apiKey','devId','apiKeyH','owner','gwSel'].forEach(k=>{
+  const v = lsGet('sms_'+k); if(v!==null && v!=='') $(k).value = v;
   $(k).addEventListener('input',()=>{ lsSet('sms_'+k,$(k).value); });
   $(k).addEventListener('change',()=>{ lsSet('sms_'+k,$(k).value); });
+});
+if(!lsGet('sms_gwSel')) $('gwSel').value = 'httpsms';
+function updGw(){
+  const tb = $('gwSel').value==='textbee';
+  $('gwTextbee').style.display = tb?'block':'none';
+  $('gwHttpsms').style.display = tb?'none':'block';
+}
+updGw();
+$('gwSel').addEventListener('change',updGw);
+$('detectOwner').addEventListener('click', async ()=>{
+  const key = $('apiKeyH').value.trim();
+  if(!key) return toast('⚠️ Collez d\'abord la clé API httpSMS');
+  try{
+    const res = await fetch('https://api.httpsms.com/v1/phones',{headers:{'x-api-key':key}});
+    if(!res.ok) throw new Error(res.status);
+    const j = await res.json();
+    const p = (j.data||[])[0];
+    if(!p || !p.phone_number) throw new Error('aucun téléphone trouvé');
+    $('owner').value = e164(p.phone_number);
+    lsSet('sms_owner', $('owner').value);
+    toast('📱 Numéro détecté : '+$('owner').value);
+  }catch(e){ toast('❌ Détection impossible : '+e.message.slice(0,60)); }
 });
 // ---------- onglets ----------
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
@@ -39905,10 +39940,23 @@ function toast(t){
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2800);
 }
 // ---------- envoi ----------
+const gw = () => $('gwSel').value || 'httpsms';
 async function sendSMS(to,msg){
-  const key = $('apiKey').value.trim(), dev = $('devId').value.trim();
+  to = e164(to);
   if(!to||!to.match(/^\+\d{6,}$/)) throw new Error('numéro invalide');
   if(!msg.trim()) throw new Error('message vide');
+  if(gw()==='httpsms'){
+    const key = $('apiKeyH').value.trim(), own = e164($('owner').value);
+    if(!key||!own) throw new Error('clé API httpSMS / numéro émetteur manquants');
+    const res = await fetch('https://api.httpsms.com/v1/messages/send',{
+      method:'POST', headers:{'x-api-key':key,'Content-Type':'application/json'},
+      body: JSON.stringify({to:to, from:own, content:msg})
+    });
+    const txt = await res.text();
+    if(!res.ok) throw new Error(res.status+' '+txt.slice(0,150));
+    return true;
+  }
+  const key = $('apiKey').value.trim(), dev = $('devId').value.trim();
   if(!key||!dev) throw new Error('clé API / Device ID manquants');
   const res = await fetch('https://api.textbee.dev/api/v1/gateway/devices/'+encodeURIComponent(dev)+'/send-sms',{
     method:'POST', headers:{'x-api-key':key,'Content-Type':'application/json'},
@@ -39929,8 +39977,10 @@ $('sendBtn').addEventListener('click', async ()=>{
     if(convData.length) loadConversations(true);
   }catch(err){
     setLog([{ok:false,to,msg,time:new Date().toLocaleString('fr-FR')}].concat(getLog()));
-    const key=$('apiKey').value.trim(),dev=$('devId').value.trim();
-    $('curlTxt').textContent = 'curl -X POST "https://api.textbee.dev/api/v1/gateway/devices/'+dev+'/send-sms" \\\n  -H "x-api-key: '+key+'" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"recipients":["'+to+'"],"message":"'+msg.replace(/"/g,'\\"').replace(/\n/g,'\\n')+'"}\'';
+    const escaped = msg.replace(/"/g,'\\"').replace(/\n/g,'\\n');
+    $('curlTxt').textContent = gw()==='httpsms'
+      ? 'curl -X POST https://api.httpsms.com/v1/messages/send \\\n  -H "x-api-key: '+$('apiKeyH').value.trim()+'" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"from":"'+e164($('owner').value)+'","to":"'+to+'","content":"'+escaped+'"}\''
+      : 'curl -X POST "https://api.textbee.dev/api/v1/gateway/devices/'+$('devId').value.trim()+'/send-sms" \\\n  -H "x-api-key: '+$('apiKey').value.trim()+'" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"recipients":["'+to+'"],"message":"'+escaped+'"}\'';
     $('curlBox').style.display='block';
     toast('❌ Échec : '+err.message.slice(0,80));
   }finally{
@@ -39999,8 +40049,12 @@ $('mSave').addEventListener('click',()=>{
   setTpl(t); $('modal').classList.remove('on'); toast('Modèle enregistré');
 });
 // ---------- conversations ----------
-let convData = [], curThread = null;
+let convData = [], curThread = null, threadsH = [];
 async function loadConversations(silent){
+  if(gw()==='httpsms') return loadConvHttpsms(silent);
+  return loadConvTextbee(silent);
+}
+async function loadConvTextbee(silent){
   const key = $('apiKey').value.trim();
   if(!key){ toast('⚠️ Renseignez d\'abord la clé API (onglet Envoi ⚙️)'); return; }
   const btn=$('refreshBtn'); btn.disabled=true; btn.textContent='⏳…';
@@ -40023,7 +40077,58 @@ async function loadConversations(silent){
   }finally{ btn.disabled=false; btn.textContent='🔄 Charger'; }
 }
 $('refreshBtn').addEventListener('click',()=>{ loadConversations(false); loadDevStats(); });
+
+// ---------- conversations httpSMS ----------
+async function loadConvHttpsms(silent){
+  const key = $('apiKeyH').value.trim(), own = e164($('owner').value);
+  if(!key||!own){ if(!silent) toast('⚠️ Configurez la clé API httpSMS et le numéro émetteur (⚙️)'); return; }
+  const btn=$('refreshBtn'); btn.disabled=true; btn.textContent='⏳…';
+  try{
+    let all=[], skip=0;
+    while(skip<1000){
+      const url='https://api.httpsms.com/v1/message-threads?owner='+encodeURIComponent(own)+'&limit=100&skip='+skip;
+      const res=await fetch(url,{headers:{'x-api-key':key}});
+      if(!res.ok) throw new Error(res.status+' '+(await res.text()).slice(0,120));
+      const arr=(await res.json()).data||[];
+      all=all.concat(arr);
+      if(arr.length<100) break;
+      skip+=100;
+    }
+    threadsH = all.map(t=>({key:normNum(t.contact), raw:t.contact, last:t.last_message_content, ts:t.order_timestamp||t.updated_at, unread:t.unread_count||0}));
+    renderThreads();
+    if(!silent) toast('✅ '+threadsH.length+' conversation(s) httpSMS');
+  }catch(err){
+    if(!silent) toast('❌ Erreur : '+err.message.slice(0,80));
+  }finally{ btn.disabled=false; btn.textContent='🔄 Charger'; }
+}
+async function loadThreadH(k){
+  const key = $('apiKeyH').value.trim(), own = e164($('owner').value);
+  const th = threadsH.find(t=>t.key===k);
+  const contact = th ? th.raw : k;
+  let all=[], skip=0;
+  while(skip<1000){
+    const url='https://api.httpsms.com/v1/messages?owner='+encodeURIComponent(own)+'&contact='+encodeURIComponent(contact)+'&limit=100&skip='+skip;
+    const res=await fetch(url,{headers:{'x-api-key':key}});
+    if(!res.ok) throw new Error(res.status);
+    const arr=(await res.json()).data||[];
+    all=all.concat(arr);
+    if(arr.length<100) break;
+    skip+=100;
+  }
+  return all.map(m=>({
+    direction: String(m.type||'').toLowerCase()==='mobile-originated' ? 'received' : 'sent',
+    sender: m.contact, recipient: m.contact,
+    message: m.content,
+    createdAt: m.order_timestamp||m.created_at,
+    status: m.status
+  }));
+}
 async function loadDevStats(){
+  if(gw()==='httpsms'){
+    const own = e164($('owner').value);
+    $('devStats').textContent = own ? '📱 httpSMS · émetteur : '+own : '';
+    return;
+  }
   const key = $('apiKey').value.trim();
   if(!key){ $('devStats').textContent=''; return; }
   try{
@@ -40057,6 +40162,21 @@ function otherNum(m){
   return normNum(m.recipient||m.recipientPhoneNumber||'?');
 }
 function renderThreads(){
+  if(gw()==='httpsms' && (threadsH.length || lsGet('sms_gwSel')==='httpsms')){
+    if(!threadsH.length) return;
+    const q = norm($('convSearch').value).trim();
+    let list = threadsH.filter(t=>!q || t.key.includes(q) || norm(t.last||'').includes(q));
+    list.sort((a,b)=>new Date(b.ts||0)-new Date(a.ts||0));
+    const nUnread = list.reduce((acc,t)=>acc+(t.unread||0),0);
+    $('convStats').textContent = list.length+' conversation(s) · '+nUnread+' non lu(s)';
+    $('threads').innerHTML = list.map(t=>{
+      const cli = CLIENTS.find(c=>e164(c.m)===t.key||e164(c.t)===t.key||normNum(c.m)===t.key||normNum(c.t)===t.key);
+      const label = cli ? cli.n+' ('+cli.c+')' : t.key;
+      return '<div class="thr'+(curThread===t.key?' sel':'')+'" data-k="'+esc(t.key)+'"><div class="nm">'+esc(label)+(t.unread?' <span class="badge b-actif">'+t.unread+'</span>':'')+'</div><div class="prev">'+esc((t.last||'').slice(0,90))+'</div></div>';
+    }).join('') || '<div class="empty">Aucune conversation — cliquez sur 🔄 pour charger</div>';
+    if(curThread) renderThread(curThread);
+    return;
+  }
   const q = norm($('convSearch').value).trim();
   const groups = {};
   convData.forEach(m=>{
@@ -40077,7 +40197,24 @@ function renderThreads(){
   if(curThread && groups[curThread]) renderThread(curThread);
 }
 function lastTs(ms){ return Math.max.apply(null, ms.map(m=>new Date(m.createdAt||m.receivedAt||m.sentAt||0).getTime()||0)); }
-function renderThread(k){
+async function renderThread(k){
+  if(gw()==='httpsms'){
+    const cli = CLIENTS.find(c=>e164(c.m)===k||e164(c.t)===k||normNum(c.m)===k||normNum(c.t)===k);
+    $('threadTitle').innerHTML = '💬 '+(cli?esc(cli.n)+' · '+esc(k):esc(k))+(cli&&cli.p?' — '+esc(cli.p):'');
+    $('thread').innerHTML = '<div class="empty">Chargement du fil…</div>';
+    try{
+      const raw = await loadThreadH(k);
+      const ms = raw.slice().sort((a,b)=>new Date(a.createdAt||0)-new Date(b.createdAt||0));
+      $('thread').innerHTML = ms.map(m=>{
+        const st = m.direction==='sent' ? '· '+esc(m.status||'') : '';
+        return '<div class="msg '+(m.direction==='received'?'in':'out')+'">'+esc(m.message||'')+'<div class="mmeta">'+new Date(m.createdAt||0).toLocaleString('fr-FR')+' '+st+'</div></div>';
+      }).join('') || '<div class="empty">Vide</div>';
+      $('thread').scrollTop = $('thread').scrollHeight;
+    }catch(e){
+      $('thread').innerHTML = '<div class="empty">❌ Erreur de chargement du fil</div>';
+    }
+    return;
+  }
   const ms = convData.filter(m=>otherNum(m)===k).slice().sort((a,b)=>new Date(a.createdAt||a.receivedAt||0)-new Date(b.createdAt||b.receivedAt||0));
   const cli = CLIENTS.find(c=>e164(c.m)===k||e164(c.t)===k||normNum(c.m)===k||normNum(c.t)===k);
   $('threadTitle').innerHTML = '💬 '+(cli?esc(cli.n)+' · '+esc(k):esc(k))+(cli&&cli.p?' — '+esc(cli.p):'');
