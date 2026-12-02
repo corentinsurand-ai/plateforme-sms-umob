@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
 <title>Plateforme SMS — Service Client</title>
 <style>
 :root{
@@ -209,7 +210,7 @@ body:not(.gated) #gate{display:none}
 <header>
   <div class="logo">SC</div>
   <div>
-    <h1>Plateforme SMS — Service Client</h1>
+    <h1>Plateforme SMS — Service Client <span id="verTag" style="font-size:11px;font-weight:600;color:var(--acc);vertical-align:middle">v1.14</span></h1>
     <div class="sub" id="count"></div>
   </div>
 </header>
@@ -332,7 +333,7 @@ body:not(.gated) #gate{display:none}
 <input id="gatePwd" type="password" placeholder="Mot de passe" autocomplete="current-password"/>
 <button class="primary" id="gateBtn">Déverrouiller</button>
 <div class="err" id="gateErr">⛔ Mot de passe incorrect</div>
-<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.13</div>
+<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.14</div>
 </div></div>
 <div id="toast"></div>
 <script>
