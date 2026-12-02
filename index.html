@@ -151,6 +151,7 @@ textarea{width:100%;min-height:110px;resize:vertical;border-radius:13px}
 .gws-on{border-color:#12d18e;background:rgba(18,209,142,.08);color:#0b8a63}
 .gws-off{border-color:var(--err);background:rgba(229,62,62,.07);color:var(--err)}
 .gws-mid{color:var(--mut)}
+#gwStatusC{font-size:12.5px;padding:8px 12px;min-height:54px;display:flex;align-items:center}
 #log{font-size:12px;max-height:145px;overflow:auto;border:1px solid var(--line);border-radius:13px;background:#fff}
 .lg{padding:9px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
 .lg .ok{color:var(--acc-d)}.lg .ko{color:var(--err)}
@@ -285,9 +286,9 @@ body:not(.gated) #gate{display:none}
     </div>
     <div id="convStats" style="font-size:14.5px;color:var(--mut);margin-bottom:6px"></div>
     <div id="devStats" style="font-size:14.5px;color:var(--mut);margin-bottom:10px"></div>
-    <div id="gwStatusC" class="gwbadge gws-mid" style="margin-top:0;margin-bottom:10px"></div>
     <div class="convpanes">
       <div class="paneL">
+    <div id="gwStatusC" class="gwbadge gws-mid"></div>
     <div id="threads"><div class="empty">Cliquez sur « Charger » pour récupérer les messages envoyés et reçus depuis TextBee.<br/>Nécessite la clé API configurée dans l'onglet Envoi.</div></div>
       </div>
       <div class="paneR">
@@ -331,7 +332,7 @@ body:not(.gated) #gate{display:none}
 <input id="gatePwd" type="password" placeholder="Mot de passe" autocomplete="current-password"/>
 <button class="primary" id="gateBtn">Déverrouiller</button>
 <div class="err" id="gateErr">⛔ Mot de passe incorrect</div>
-<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.12</div>
+<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.13</div>
 </div></div>
 <div id="toast"></div>
 <script>
@@ -40291,7 +40292,7 @@ async function checkGateway(){
     if(on){
       paint('🟢 Passerelle en ligne · dernier signal il y a ' + d + (hb.charging ? ' · ⚡ téléphone en charge' : ''), 'gws-on');
     }else{
-      paint('🔴 Passerelle hors ligne · dernier signal il y a ' + d + ' — ouvrez l\'app httpSMS sur le téléphone et touchez « Send heartbeat »', 'gws-off');
+      paint('🔴 Hors ligne · signal il y a ' + d + ' — touchez « Send heartbeat » dans l\'app httpSMS', 'gws-off');
     }
   }catch(e){
     window.gwOnline = null;
