@@ -190,7 +190,7 @@ body:not(.gated) #gate{display:none}
 <header>
   <div class="logo">SC</div>
   <div>
-    <h1>Plateforme SMS — Service Client <span id="verTag">v2.1</span></h1>
+    <h1>Plateforme SMS — Service Client <span id="verTag">v2.2</span></h1>
     <div class="sub" id="count"></div>
   </div>
 </header>
@@ -314,7 +314,7 @@ body:not(.gated) #gate{display:none}
 <input id="gatePwd" type="password" placeholder="Mot de passe" autocomplete="current-password"/>
 <button class="primary" id="gateBtn">Déverrouiller</button>
 <div class="err" id="gateErr">⛔ Mot de passe incorrect</div>
-<div style="margin-top:14px;font-size:10px;color:var(--mut)">v2.1</div>
+<div style="margin-top:14px;font-size:10px;color:var(--mut)">v2.2</div>
 </div></div>
 <div id="toast"></div>
 <script>
@@ -39838,6 +39838,7 @@ function badge(s){
   return '<span class="badge '+cls+'">'+esc(s||'—')+'</span>';
 }
 function esc(s){const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML}
+function escAttr(s){return esc(s).replace(/"/g,'&quot;')}
 function initials(n){
   const p=(n||'?').replace(/[^\p{L}\s\-']/gu,' ').split(/[\s\-']+/).filter(Boolean);
   return ((p[0]||'?')[0]+(p[1]?p[1][0]:'')).toUpperCase();
@@ -39859,7 +39860,7 @@ function render(){
   const slice = filtered.slice(0, shown+PER);
   $('list').innerHTML = slice.map(c=>{
     const num = phoneOf(c);
-    return '<div class="clt'+(selClient===c?' sel':'')+'" data-c="'+esc(JSON.stringify({c:c.c}))+'">'
+    return '<div class="clt'+(selClient===c?' sel':'')+'" data-c="'+escAttr(c.c)+'">'
       + '<div class="avatar">'+esc(initials(c.n))+'</div>'
       + '<div style="flex:1;min-width:0"><div class="nm">'+esc(c.n)+'</div><div class="meta">'+esc(c.c)+' · '+esc(c.p||'—')+' · '+esc(num||'sans numéro')+'</div></div>'
       + badge(c.s)
@@ -39871,7 +39872,7 @@ function render(){
 }
 $('list').addEventListener('click',e=>{
   const el = e.target.closest('.clt'); if(!el) return;
-  const code = JSON.parse(el.dataset.c).c;
+  const code = el.dataset.c;
   selClient = CLIENTS.find(x=>x.c===code);
   const c = selClient, num = e164(c.m)||e164(c.t);
   $('detail').innerHTML = '<div class="big">'+esc(c.n)+' '+badge(c.s)+'</div>'
