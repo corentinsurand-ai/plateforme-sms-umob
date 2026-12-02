@@ -157,6 +157,7 @@ kbd{background:#eef1f6;border:1px solid var(--line2);border-bottom-width:2px;bor
 
 /* ---------- modèles ---------- */
 #tplList .clt .meta{white-space:normal}
+#tplList .clt.sel{background:var(--acc-bg);box-shadow:inset 3px 0 0 var(--acc)}
 .varhint{font-size:11.5px;color:var(--mut);background:var(--panel2);border:1px dashed var(--line2);border-radius:12px;padding:11px;margin-top:12px;line-height:1.8}
 
 /* ---------- modal ---------- */
@@ -189,7 +190,7 @@ body:not(.gated) #gate{display:none}
 <header>
   <div class="logo">SC</div>
   <div>
-    <h1>Plateforme SMS — Service Client <span id="verTag">v2.0</span></h1>
+    <h1>Plateforme SMS — Service Client <span id="verTag">v2.1</span></h1>
     <div class="sub" id="count"></div>
   </div>
 </header>
@@ -290,6 +291,7 @@ body:not(.gated) #gate{display:none}
       <button class="ghost" id="tplEdit">✏️ Modifier</button>
       <button class="ghost" id="tplDel">🗑️ Supprimer</button>
     </div>
+    <div class="hint" style="margin:0 0 10px">Cliquez sur un modèle pour le sélectionner, puis ✏️ Modifier ou 🗑️ Supprimer · double-clic : modifier directement.</div>
     <div id="tplList" style="flex:1;overflow:auto;min-height:0;border:1px solid var(--line);border-radius:12px;background:#fff"></div>
     <div class="varhint">Variables disponibles : <kbd>{nom}</kbd> nom du client · <kbd>{contact}</kbd> contact principal · <kbd>{code}</kbd> code client · <kbd>{date}</kbd> date du jour.<br/>Elles sont remplacées automatiquement à l'insertion si un client est sélectionné dans l'onglet Envoi.</div>
   </div>
@@ -312,7 +314,7 @@ body:not(.gated) #gate{display:none}
 <input id="gatePwd" type="password" placeholder="Mot de passe" autocomplete="current-password"/>
 <button class="primary" id="gateBtn">Déverrouiller</button>
 <div class="err" id="gateErr">⛔ Mot de passe incorrect</div>
-<div style="margin-top:14px;font-size:10px;color:var(--mut)">v2.0</div>
+<div style="margin-top:14px;font-size:10px;color:var(--mut)">v2.1</div>
 </div></div>
 <div id="toast"></div>
 <script>
@@ -40002,9 +40004,10 @@ const DEFAULT_TPL = [
 function getTpl(){ try{const v=JSON.parse(localStorage.getItem('sms_tpl')||'null'); return v&&v.length?v:DEFAULT_TPL.slice()}catch(e){return DEFAULT_TPL.slice()} }
 function setTpl(t){ lsSet('sms_tpl',JSON.stringify(t)); renderTpl(); renderTplSelect(); }
 let tplEditMode = null;
+let tplSelIdx = null;
 function renderTpl(){
   const t = getTpl();
-  $('tplList').innerHTML = t.map((x,i)=>'<div class="clt" data-i="'+i+'"><div class="avatar">📝</div><div style="flex:1;min-width:0"><div class="nm">'+esc(x.name)+'</div><div class="meta" style="font-size:12px;color:var(--mut);margin-top:3px">'+esc(x.text)+'</div></div><span class="badge b-autre" style="align-self:center">'+x.text.length+' car.</span></div>').join('') || '<div class="empty">Aucun modèle</div>';
+  $('tplList').innerHTML = t.map((x,i)=>'<div class="clt'+(tplSelIdx===i?' sel':'')+'" data-i="'+i+'"><div class="avatar">📝</div><div style="flex:1;min-width:0"><div class="nm">'+esc(x.name)+'</div><div class="meta" style="font-size:12px;color:var(--mut);margin-top:3px">'+esc(x.text)+'</div></div><span class="badge b-autre" style="align-self:center">'+x.text.length+' car.</span></div>').join('') || '<div class="empty">Aucun modèle</div>';
 }
 function renderTplSelect(){
   const t = getTpl();
@@ -40036,11 +40039,19 @@ function openModal(idx){
   $('mName').focus();
 }
 $('tplNew').addEventListener('click',()=>openModal(null));
-$('tplList').addEventListener('click',e=>{const el=e.target.closest('.clt'); if(el) openModal(+el.dataset.i)});
-$('tplEdit').addEventListener('click',()=>{const i=$('tplSel').value; if(i==='') return toast('Choisissez un modèle dans la liste Envoi'); openModal(+i)});
+$('tplList').addEventListener('click',e=>{const el=e.target.closest('.clt'); if(!el) return; tplSelIdx=+el.dataset.i; renderTpl();});
+$('tplList').addEventListener('dblclick',e=>{const el=e.target.closest('.clt'); if(el) openModal(+el.dataset.i)});
+$('tplEdit').addEventListener('click',()=>{
+  const i = tplSelIdx!==null ? tplSelIdx : ($('tplSel').value===''?null:+$('tplSel').value);
+  if(i===null) return toast('Cliquez d\'abord sur un modèle pour le sélectionner');
+  openModal(i);
+});
 $('tplDel').addEventListener('click',()=>{
-  const i=$('tplSel').value; if(i==='') return toast('Choisissez le modèle à supprimer');
-  const t=getTpl(); t.splice(+i,1); setTpl(t); toast('Modèle supprimé');
+  const i = tplSelIdx!==null ? tplSelIdx : ($('tplSel').value===''?null:+$('tplSel').value);
+  if(i===null) return toast('Cliquez d\'abord sur un modèle pour le sélectionner');
+  const t=getTpl(); if(!t[i]) return;
+  if(!confirm('Supprimer « '+t[i].name+' » ?')) return;
+  t.splice(i,1); tplSelIdx=null; setTpl(t); toast('Modèle supprimé');
 });
 $('mCancel').addEventListener('click',()=>$('modal').classList.remove('on'));
 $('mSave').addEventListener('click',()=>{
@@ -40048,6 +40059,7 @@ $('mSave').addEventListener('click',()=>{
   if(!n||!x) return toast('Nom et message requis');
   const t=getTpl();
   if(tplEditMode===null) t.push({name:n,text:x}); else t[tplEditMode]={name:n,text:x};
+  tplSelIdx = tplEditMode===null ? t.length-1 : tplEditMode;
   setTpl(t); $('modal').classList.remove('on'); toast('Modèle enregistré');
 });
 // ---------- conversations ----------
