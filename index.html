@@ -301,21 +301,26 @@ body.gated .wrap, body.gated header{display:none}
 
 // ---------- verrou par mot de passe ----------
 const g$ = id => document.getElementById(id);
+const gateGet = k => { try{ return sessionStorage.getItem(k) }catch(e){ return null } };
+const gateSet = (k,v) => { try{ sessionStorage.setItem(k,v) }catch(e){} };
 async function sha256(t){
-  const b = new TextEncoder().encode(t);
-  const h = await crypto.subtle.digest('SHA-256', b);
-  return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  try{
+    const b = new TextEncoder().encode(t);
+    const h = await crypto.subtle.digest('SHA-256', b);
+    return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  }catch(e){ return null; }
 }
 const GATE_HASH = 'de14753d6c11b43d58b47511714b2b8659edba240f158ba332af798e927f4113';
-(async function(){
-  const ok = sessionStorage.getItem('sms_gate')==='1';
-  document.body.classList.toggle('gated', !ok);
-  if(!ok) g$('gatePwd').focus();
+(function(){
+  document.body.classList.toggle('gated', gateGet('sms_gate')!=='1');
+  if(document.body.classList.contains('gated')) g$('gatePwd').focus();
 })();
 async function tryGate(){
   const h = await sha256(g$('gatePwd').value);
-  if(h===GATE_HASH){ sessionStorage.setItem('sms_gate','1'); document.body.classList.remove('gated'); }
-  else{ g$('gateErr').style.display='block'; g$('gatePwd').value=''; }
+  if(h===GATE_HASH){
+    document.body.classList.remove('gated');
+    gateSet('sms_gate','1');
+  } else { g$('gateErr').style.display='block'; g$('gatePwd').value=''; }
 }
 g$('gateBtn').addEventListener('click',tryGate);
 g$('gatePwd').addEventListener('keydown',e=>{ if(e.key==='Enter') tryGate(); });
