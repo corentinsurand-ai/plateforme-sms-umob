@@ -121,21 +121,21 @@ textarea{width:100%;min-height:110px;resize:vertical;border-radius:13px}
 #sendBtn{width:100%;margin-top:12px;padding:13px;font-size:15px;border-radius:13px}
 .toolsbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
 .toolsbar input{flex:1;min-width:170px}
-#threads{border:1px solid var(--line);border-radius:13px;background:#fff;overflow:auto;flex:1;min-height:120px;max-height:225px}
-.thr{padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .13s}
+#threads{border:1px solid var(--line);border-radius:13px;background:#fff;overflow:auto;flex:1;min-height:200px;max-height:42vh}
+.thr{padding:14px 18px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .13s}
 .thr:hover{background:var(--bg2)}
 .thr.sel{background:linear-gradient(90deg,rgba(12,166,120,.1),transparent 75%);border-left:3px solid var(--acc)}
-.thr .nm{font-weight:600;font-size:13.5px}
-.thr .prev{font-size:11.5px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thr .nm{font-weight:600;font-size:16px}
+.thr .prev{font-size:13.5px;color:var(--mut);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #thread{
   border:1px solid var(--line);border-radius:13px;background:var(--panel2);
-  flex:1;min-height:190px;max-height:320px;overflow:auto;padding:14px;
-  display:flex;flex-direction:column;gap:10px;
+  flex:1;min-height:280px;max-height:58vh;overflow:auto;padding:18px;
+  display:flex;flex-direction:column;gap:13px;
 }
-.msg{max-width:76%;padding:10px 14px;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
-.msg .mmeta{font-size:10px;color:var(--mut);margin-top:5px;display:flex;gap:8px;align-items:center;opacity:.85}
-.msg.in{align-self:flex-start;background:#ffffff;border:1px solid var(--line);border-radius:15px 15px 15px 4px}
-.msg.out{align-self:flex-end;background:linear-gradient(135deg,#12d18e,#0b8a63);color:#fff;border-radius:15px 15px 4px 15px}
+.msg{max-width:78%;padding:13px 17px;font-size:15.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.msg .mmeta{font-size:11.5px;color:var(--mut);margin-top:6px;display:flex;gap:8px;align-items:center;opacity:.85}
+.msg.in{align-self:flex-start;background:#ffffff;border:1px solid var(--line);border-radius:17px 17px 17px 5px}
+.msg.out{align-self:flex-end;background:linear-gradient(135deg,#12d18e,#0b8a63);color:#fff;border-radius:17px 17px 5px 17px}
 .msg.out .mmeta{color:rgba(255,255,255,.8)}
 .logbox{margin-top:14px}
 #log{font-size:12px;max-height:145px;overflow:auto;border:1px solid var(--line);border-radius:13px;background:#fff}
@@ -174,9 +174,9 @@ kbd{background:var(--panel2);border:1px solid var(--line2);border-radius:6px;pad
 ::-webkit-scrollbar-thumb{background:#c4cddb;border-radius:99px;border:2px solid transparent;background-clip:content-box}
 ::-webkit-scrollbar-thumb:hover{background:#a6b3c9;border:2px solid transparent;background-clip:content-box}
 ::-webkit-scrollbar-track{background:transparent}
-#threadTitle{font-size:13px;color:var(--mut);margin-bottom:8px}
-#quickReply{min-height:64px;margin-top:12px}
-#quickSend{width:100%;margin-top:10px;padding:11px;border-radius:12px}
+#threadTitle{font-size:15px;color:var(--mut);margin-bottom:10px;font-weight:600}
+#quickReply{min-height:96px;margin-top:14px;font-size:15px}
+#quickSend{width:100%;margin-top:10px;padding:14px;font-size:15px;border-radius:12px}
 
 #gate{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(800px 400px at 90% -10%, rgba(12,166,120,.09), transparent 60%), var(--bg);}
@@ -263,14 +263,14 @@ body:not(.gated) #gate{display:none}
   </section>
   <!-- ===================== CONVERSATIONS ===================== -->
   <section class="view" id="v-conv">
-  <div class="card" style="min-height:660px;max-width:760px;margin:0 auto;width:100%">
+  <div class="card" style="min-height:660px;max-width:980px;margin:0 auto;width:100%">
     <h2>Conversations</h2>
     <div class="toolsbar">
       <input id="convSearch" placeholder="Filtrer par numéro ou texte…"/>
       <button class="primary" id="refreshBtn">🔄 Charger</button>
     </div>
-    <div id="convStats" style="font-size:11.5px;color:var(--mut);margin-bottom:6px"></div>
-    <div id="devStats" style="font-size:11.5px;color:var(--mut);margin-bottom:10px"></div>
+    <div id="convStats" style="font-size:13px;color:var(--mut);margin-bottom:6px"></div>
+    <div id="devStats" style="font-size:13px;color:var(--mut);margin-bottom:10px"></div>
     <div id="threads"><div class="empty">Cliquez sur « Charger » pour récupérer les messages envoyés et reçus depuis TextBee.<br/>Nécessite la clé API configurée dans l'onglet Envoi.</div></div>
     <div style="height:14px"></div>
     <div id="threadTitle">Sélectionnez une conversation</div>
@@ -311,7 +311,7 @@ body:not(.gated) #gate{display:none}
 <input id="gatePwd" type="password" placeholder="Mot de passe" autocomplete="current-password"/>
 <button class="primary" id="gateBtn">Déverrouiller</button>
 <div class="err" id="gateErr">⛔ Mot de passe incorrect</div>
-<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.6</div>
+<div style="margin-top:14px;font-size:10px;color:var(--mut)">v1.7</div>
 </div></div>
 <div id="toast"></div>
 <script>
